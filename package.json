@@ -1,0 +1,79 @@
+{
+  "name": "@fathom/integrations",
+  "version": "1.0.0",
+  "description": "Integration layer for Fathom API",
+  "license": "Apache-2.0",
+  "homepage": "https://fathom-api.mioku-fathom.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mioku50/fathom-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mioku50/fathom-sdk/issues"
+  },
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "bin": {
+    "fathom-assess": "dist/bin/fathom-assess.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "pretest": "npm run build",
+    "test": "vitest",
+    "verify": "npm run typecheck && npm run build && vitest run"
+  },
+  "dependencies": {
+    "@coinbase/agentkit": "^0.10.4",
+    "@langchain/core": "^0.3.40",
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "viem": "~2.56.5",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "typescript": "^5.0.0",
+    "vitest": "^5.0.1"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./core": {
+      "types": "./dist/src/core/index.d.ts",
+      "import": "./dist/src/core/index.js"
+    },
+    "./x402": {
+      "types": "./dist/src/x402/index.d.ts",
+      "import": "./dist/src/x402/index.js"
+    },
+    "./agentkit": {
+      "types": "./dist/src/agentkit/index.d.ts",
+      "import": "./dist/src/agentkit/index.js"
+    },
+    "./langchain": {
+      "types": "./dist/src/langchain/index.d.ts",
+      "import": "./dist/src/langchain/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/src",
+    "dist/bin",
+    "contracts",
+    "skills",
+    "base-mcp",
+    "SKILL.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "overrides": {
+    "ws": "^8.23.3"
+  }
+}
