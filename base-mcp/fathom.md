@@ -8,7 +8,7 @@ integration: http-api
 chains: [base]
 requires:
   shell: none
-  allowlist: [fathom.stills.lat, fathom-api.mioku-fathom.workers.dev]
+  allowlist: [fathom-api.mioku-fathom.workers.dev]
   externalMcp: null
   cliPackage: null
 auth: none
@@ -32,7 +32,7 @@ Fathom is HTTP-only. Every capability follows the standard HTTP routing in [../r
 
 | Capability | Path |
 |---|---|
-| Fetch payment terms (unpaid `402` probe) | Harness HTTP tool if available, else `web_request` GET against `fathom.stills.lat` (or `fathom-api.mioku-fathom.workers.dev`). |
+| Fetch payment terms (unpaid `402` probe) | Harness HTTP tool if available, else `web_request` GET against `fathom-api.mioku-fathom.workers.dev`. |
 | Pay and retry (the actual assessment) | Harness HTTP tool or `web_request` GET carrying the `PAYMENT-SIGNATURE` header produced by the Base MCP x402 payment tool. |
 | Read `SKILL.md` and the JSON schemas | Unpaid GET on either path; these routes are free. |
 
@@ -43,7 +43,7 @@ Fathom is HTTP-only. Every capability follows the standard HTTP routing in [../r
 All endpoints are `GET`, return `application/json`, and are priced per call in USDC over x402.
 
 ```
-GET https://fathom.stills.lat/v1/assess?token=<0x…>&size_usd=<n>
+GET https://fathom-api.mioku-fathom.workers.dev/v1/assess?token=<0x…>&size_usd=<n>
 ```
 
 | Endpoint | Price | Returns |

@@ -17,7 +17,7 @@ import {
   FathomValidationError
 } from './errors.js';
 
-const DEFAULT_BASE_URL = 'https://fathom.stills.lat';
+const DEFAULT_BASE_URL = 'https://fathom-api.mioku-fathom.workers.dev';
 
 export function createFathomClient(options?: CreateFathomClientOptions): FathomClient {
   const fetchFn = options?.fetch ?? globalThis.fetch;

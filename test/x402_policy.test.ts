@@ -100,34 +100,21 @@ describe('x402 Transport: Fail-Closed Policy Enforcement', () => {
     expect(decodedPayload.extensions?.['builder-code']?.info?.a).toBe('bc_tzj2linw');
   });
 
-  it('ALLOW: accepts canonical fathom.stills.lat custom domain in addition to workers.dev', async () => {
-    let fetchCount = 0;
-    const customUrl = 'https://fathom.stills.lat/v1/assess';
-    const mockFetch = vi.fn().mockImplementation(() => {
-      fetchCount++;
-      if (fetchCount === 1) {
-        return Promise.resolve(
-          new Response(null, {
-            status: 402,
-            headers: {
-              'PAYMENT-REQUIRED': createChallenge({ url: customUrl })
-            }
-          })
-        );
-      }
-      return Promise.resolve(
-        new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' }
-        })
-      );
-    });
+  it('BLOCK: rejects non-canonical fathom.stills.lat domain (workers.dev is canonical)', async () => {
+    const legacyCustomUrl = 'https://fathom.stills.lat/v1/assess';
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 402,
+        headers: {
+          'PAYMENT-REQUIRED': createChallenge({ url: legacyCustomUrl })
+        }
+      })
+    );
 
     const paidFetch = createFathomX402Fetch({ signer: mockSigner, fetch: mockFetch });
-    const response = await paidFetch(customUrl);
-    expect(response.status).toBe(200);
-    expect(signTypedDataCount).toBe(1);
-    expect(CANONICAL_FATHOM_PAYMENT_TERMS.host).toBe('fathom.stills.lat');
+    await expect(paidFetch(legacyCustomUrl)).rejects.toThrow(FathomPaymentPolicyError);
+    expect(signTypedDataCount).toBe(0);
+    expect(CANONICAL_FATHOM_PAYMENT_TERMS.host).toBe('fathom-api.mioku-fathom.workers.dev');
   });
 
   it('ALLOW: accepts amount less than 1000 atomic units (ceiling test)', async () => {

@@ -2,9 +2,9 @@ import { privateKeyToAccount } from 'viem/accounts';
 import {
   createFathomClient,
   createFathomX402Fetch,
-  createFathomAssessTool,
   EvmSigner
 } from '../src/index.js';
+import { createFathomAssessTool } from '../src/langchain/index.js';
 
 async function main() {
   const privateKey = process.env.FATHOM_PRIVATE_KEY as `0x${string}`;

@@ -25,7 +25,7 @@ cheaper and just as good. Fathom earns its fee where liquidity is the question.
 
 ## Endpoints
 
-Canonical host: `https://fathom.stills.lat` (also served at the legacy `workers.dev` host).
+Canonical host: `https://fathom-api.mioku-fathom.workers.dev`.
 Standard `/v1/assess` and `/mcp` include a 5-call/day/IP free tier for exploration
 plus an interactive web playground at `/`. Calls above the daily quota, batch
 routes, `eth_simulateV1` crash-tests, and EIP-712 attestations settle in USDC
@@ -44,7 +44,7 @@ POST /mcp                                        free quota   Streamable HTTP MC
 
 ### Live Streamable HTTP MCP Server (`POST /mcp`)
 
-Connect any MCP-compatible agent client directly to `https://fathom.stills.lat/mcp`
+Connect any MCP-compatible agent client directly to `https://fathom-api.mioku-fathom.workers.dev/mcp`
 (discovery manifest at `/.well-known/mcp.json`). Exposed tools:
 
 - **assess_token** — Full exit-liquidity & price-trust verdict (optional simulate / seller / attest)

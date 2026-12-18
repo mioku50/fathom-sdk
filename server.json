@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mioku50/fathom-base-oracle",
+  "title": "Fathom Base Oracle",
+  "description": "Pre-trade exit liquidity, eth_simulateV1 crash-tests, B20 stocks & EIP-712 attestations on Base.",
+  "version": "1.0.0",
+  "websiteUrl": "https://fathom-api.mioku-fathom.workers.dev",
+  "repository": {
+    "url": "https://github.com/mioku50/fathom-sdk",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://fathom-api.mioku-fathom.workers.dev/mcp"
+    }
+  ]
+}

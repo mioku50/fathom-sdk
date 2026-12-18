@@ -167,7 +167,7 @@ describe('Core Client: URL construction', () => {
     await client.assess({ token: VALID_TOKEN });
 
     const parsed = new URL(requestedUrl);
-    expect(parsed.origin).toBe('https://fathom.stills.lat');
+    expect(parsed.origin).toBe('https://fathom-api.mioku-fathom.workers.dev');
     expect(parsed.searchParams.get('size_usd')).toBe('10000');
     expect(parsed.searchParams.get('chain')).toBe('base');
   });

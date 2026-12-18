@@ -24,15 +24,27 @@
     "verify": "npm run typecheck && npm run build && vitest run"
   },
   "dependencies": {
-    "@coinbase/agentkit": "^0.10.4",
-    "@langchain/core": "^0.3.40",
     "@x402/core": "^2.34.0",
     "@x402/evm": "^2.34.0",
     "@x402/fetch": "^2.34.0",
     "viem": "~2.56.5",
-    "zod": "^3.22.4"
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@coinbase/agentkit": "^0.10.4",
+    "@langchain/core": "^0.3.40"
+  },
+  "peerDependenciesMeta": {
+    "@coinbase/agentkit": {
+      "optional": true
+    },
+    "@langchain/core": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@coinbase/agentkit": "^0.10.4",
+    "@langchain/core": "^0.3.40",
     "@types/node": "^22.20.2",
     "typescript": "^5.0.0",
     "vitest": "^5.0.1"

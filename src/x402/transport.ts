@@ -26,7 +26,6 @@ export interface FathomPaymentTerms {
 }
 
 export const ALLOWED_FATHOM_HOSTS: readonly string[] = Object.freeze([
-  'fathom.stills.lat',
   'fathom-api.mioku-fathom.workers.dev'
 ]);
 
@@ -39,7 +38,7 @@ export const ALLOWED_FATHOM_HOSTS: readonly string[] = Object.freeze([
  * 3. amount: <= 1000 atomic units (0.001 USDC ceiling)
  * 4. asset: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (Base native USDC)
  * 5. payTo: 0x8e525BfCe1eF40Aa8075ef64E45421b5855C8909
- * 6. resource: fathom.stills.lat/v1/assess (or legacy fathom-api.mioku-fathom.workers.dev/v1/assess)
+ * 6. resource: fathom-api.mioku-fathom.workers.dev/v1/assess
  *
  * These are not configurable. A caller that could replace `payTo`, `asset` or the
  * amount ceiling could redirect this package's payments anywhere, which would make
@@ -52,7 +51,7 @@ export const CANONICAL_FATHOM_PAYMENT_TERMS: Readonly<FathomPaymentTerms> = Obje
   asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'.toLowerCase(),
   payTo: '0x8e525BfCe1eF40Aa8075ef64E45421b5855C8909'.toLowerCase(),
   maxAmountAtomic: 1000n,
-  host: 'fathom.stills.lat',
+  host: 'fathom-api.mioku-fathom.workers.dev',
   allowedHosts: ALLOWED_FATHOM_HOSTS,
   path: '/v1/assess'
 });
@@ -134,7 +133,7 @@ export function assertFathomRequestTarget(
   }
 
   // `URL.host` carries a non-default port, `hostname` does not. Comparing `host`
-  // is what makes `https://fathom.stills.lat:8443` fail.
+  // is what makes `https://fathom-api.mioku-fathom.workers.dev:8443` fail.
   const allowedHosts = terms.allowedHosts ?? [terms.host];
   if (!allowedHosts.includes(url.host)) {
     throw new FathomPaymentPolicyError(

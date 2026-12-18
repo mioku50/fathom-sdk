@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,12 +21,20 @@ const ENTRY = resolve(ROOT, 'dist/src/index.js');
 
 const PUBLIC_SURFACE = [
   'createFathomClient',
+  'verifyPreTradeAttestation',
   'createFathomX402Fetch',
-  'fathomActionProvider',
-  'createFathomAssessTool',
   'CANONICAL_FATHOM_PAYMENT_TERMS',
   'FathomPaymentPolicyError'
 ];
+
+function collectJsFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) return collectJsFiles(full);
+    return entry.name.endsWith('.js') ? [full] : [];
+  });
+}
 
 function node(script: string): string {
   return execFileSync(process.execPath, ['-e', script], { encoding: 'utf8' });
@@ -38,6 +46,8 @@ describe('built artifact', () => {
   let entryReport: {
     exports: string[];
     subpaths: number;
+    agentkitExported: boolean;
+    langchainExported: boolean;
     policy: { name: string; signed: number };
   };
 
@@ -50,12 +60,16 @@ describe('built artifact', () => {
     const subpaths = Object.values(pkg.exports as Record<string, any>)
       .filter(v => typeof v === 'object' && v.import)
       .map(v => resolve(ROOT, v.import));
+    const agentkitEntry = resolve(ROOT, pkg.exports['./agentkit'].import);
+    const langchainEntry = resolve(ROOT, pkg.exports['./langchain'].import);
 
     entryReport = JSON.parse(
       node(`
         (async () => {
           const m = await import(${JSON.stringify(ENTRY)});
           const subs = await Promise.all(${JSON.stringify(subpaths)}.map(p => import(p)));
+          const ag = await import(${JSON.stringify(agentkitEntry)});
+          const lc = await import(${JSON.stringify(langchainEntry)});
 
           let signed = 0;
           const signer = {
@@ -72,6 +86,8 @@ describe('built artifact', () => {
           process.stdout.write(JSON.stringify({
             exports: ${JSON.stringify(PUBLIC_SURFACE)}.filter(k => typeof m[k] !== 'undefined'),
             subpaths: subs.length,
+            agentkitExported: typeof ag.fathomActionProvider === 'function',
+            langchainExported: typeof lc.createFathomAssessTool === 'function',
             policy: { name, signed }
           }));
         })().catch(e => { process.stderr.write(String(e)); process.exit(1); });
@@ -105,8 +121,23 @@ describe('built artifact', () => {
     expect(entryReport.exports).toEqual(PUBLIC_SURFACE);
   });
 
-  it('resolves every declared subpath export', () => {
+  it('resolves every declared subpath export including optional adapters', () => {
     expect(entryReport.subpaths).toBeGreaterThan(1);
+    expect(entryReport.agentkitExported).toBe(true);
+    expect(entryReport.langchainExported).toBe(true);
+  });
+
+  it('keeps main entry, core, and x402 artifacts free of optional peer imports', () => {
+    const coreFiles = [
+      ENTRY,
+      ...collectJsFiles(resolve(ROOT, 'dist/src/core')),
+      ...collectJsFiles(resolve(ROOT, 'dist/src/x402'))
+    ];
+    for (const file of coreFiles) {
+      const code = readFileSync(file, 'utf8');
+      expect(code, file).not.toContain('@coinbase/agentkit');
+      expect(code, file).not.toContain('@langchain/core');
+    }
   });
 
   it('enforces the payment policy from the built artifact, not just from source', () => {

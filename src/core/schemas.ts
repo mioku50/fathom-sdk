@@ -101,8 +101,8 @@ export const FathomAssessmentSchema = z.object({
   concerns: z.array(z.string()),
   unverified: z.array(z.string()),
   asset_type: z.enum(['erc20', 'b20_asset', 'b20_stock']).optional(),
-  b20: z.record(z.unknown()).optional(),
-  stock_reference: z.record(z.unknown()).optional(),
+  b20: z.record(z.string(), z.unknown()).optional(),
+  stock_reference: z.record(z.string(), z.unknown()).optional(),
   asset_flags: z.array(z.string()).optional(),
   simulation: SimulationSchema.optional(),
   attestation: AttestationSchema.optional(),
@@ -127,7 +127,7 @@ export const AssessInputSchema = z.object({
   attest: z.boolean().optional(),
   chain: z
     .literal('base', {
-      errorMap: () => ({ message: "Only 'base' is accepted as chain" })
+      error: "Only 'base' is accepted as chain"
     })
     .default('base')
     .optional()

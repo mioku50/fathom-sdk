@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { Action, ActionProvider, EvmWalletProvider, Network } from '@coinbase/agentkit';
 import { createFathomClient } from '../core/client.js';
 import { createFathomX402Fetch, EvmSigner } from '../x402/transport.js';
@@ -62,7 +62,8 @@ export class FathomActionProvider extends ActionProvider<EvmWalletProvider> {
         name: 'fathom_assess',
         description:
           'Assess whether a Base ERC-20 token position can be exited. Quotes the exact position size on chain across DEXes and returns a branchable verdict: tradeable, caution, illiquid, or unverified. Base mainnet only. Never executes a swap.',
-        schema: FathomAssessActionSchema,
+        // zod/v3 inside zod@4 is runtime-compatible with AgentKit's nested zod@3 Action.schema
+        schema: FathomAssessActionSchema as any,
         invoke: async (args: z.infer<typeof FathomAssessActionSchema>) => {
           const network = walletProvider.getNetwork();
           if (!this.supportsNetwork(network)) {

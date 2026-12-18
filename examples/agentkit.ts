@@ -2,7 +2,7 @@ import { AgentKit, ViemWalletProvider } from '@coinbase/agentkit';
 import { createWalletClient, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { base } from 'viem/chains';
-import { fathomActionProvider } from '../src/index.js';
+import { fathomActionProvider } from '../src/agentkit/index.js';
 
 async function main() {
   const privateKey = process.env.FATHOM_PRIVATE_KEY as `0x${string}`;

@@ -2,7 +2,9 @@
 
 Public **Apache-2.0** TypeScript SDK, fail-closed `x402` transport, Coinbase AgentKit & LangChain adapters, CLI (`fathom-assess`), Streamable HTTP MCP / `SKILL.md` specs, and Solidity EIP-712 verifier for **[Fathom Base Oracle](https://fathom-api.mioku-fathom.workers.dev)**.
 
-- **Live API & Playground:** `https://fathom-api.mioku-fathom.workers.dev` (custom domain alias `https://fathom.stills.lat` supported by the x402 host allowlist)
+- **Live API & Playground:** `https://fathom-api.mioku-fathom.workers.dev`
+- **Official MCP Registry:** `io.github.mioku50/fathom-base-oracle` (`https://fathom-api.mioku-fathom.workers.dev/mcp`)
+- **Coinbase x402 Bazaar:** Indexed under `https://fathom-api.mioku-fathom.workers.dev/v1/*`
 - **Network:** Base mainnet (`eip155:8453`)
 - **Builder Code (ERC-8021):** `bc_tzj2linw`
 - **Active EIP-712 Oracle Signer:** `0x36963e57a48dDC0DC4645D4470b3EBA9d75C2442`
@@ -58,7 +60,6 @@ import {
 } from '@fathom/integrations';
 
 const client = createFathomClient({
-  baseUrl: 'https://fathom-api.mioku-fathom.workers.dev',
   fetch: paidFetch, // or standard fetch for free-tier calls
 });
 
@@ -93,7 +94,7 @@ Payment execution uses `@x402/core`, `@x402/evm`, and `@x402/fetch`, validating 
 3. **Asset:** `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` (Base USDC)
 4. **Payee:** `0x8e525BfCe1eF40Aa8075ef64E45421b5855C8909`
 5. **Amount Ceiling:** `<= 1000` atomic units (`0.001` USDC default ceiling; configurable strictly lower via `maxAmountAtomic`)
-6. **Host & Path:** `https://fathom.stills.lat` or `https://fathom-api.mioku-fathom.workers.dev`
+6. **Host & Path:** `https://fathom-api.mioku-fathom.workers.dev/v1/assess`
 
 ```typescript
 import { createFathomX402Fetch, type EvmSigner } from '@fathom/integrations';
@@ -108,8 +109,10 @@ const paidFetch = createFathomX402Fetch({ signer });
 
 ### AgentKit, LangChain & CLI
 
+`@coinbase/agentkit` and `@langchain/core` are **optional `peerDependencies`** exported from dedicated subpaths (`@fathom/integrations/agentkit` and `@fathom/integrations/langchain`). Core `x402` and `EIP-712` verification users do not pull them in.
+
 ```typescript
-// Coinbase AgentKit
+// Coinbase AgentKit (requires @coinbase/agentkit peer)
 import { AgentKit } from '@coinbase/agentkit';
 import { fathomActionProvider } from '@fathom/integrations/agentkit';
 
@@ -118,7 +121,7 @@ const agentKit = await AgentKit.from({
   actionProviders: [fathomActionProvider()],
 });
 
-// LangChain
+// LangChain (requires @langchain/core peer)
 import { createFathomAssessTool } from '@fathom/integrations/langchain';
 const tool = createFathomAssessTool({ client });
 ```

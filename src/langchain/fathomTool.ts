@@ -1,5 +1,5 @@
 import { tool, StructuredTool } from '@langchain/core/tools';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { FathomClient } from '../core/types.js';
 
 export const FathomToolInputSchema = z.object({
