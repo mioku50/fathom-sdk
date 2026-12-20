@@ -1,12 +1,13 @@
 {
-  "name": "@fathom/integrations",
+  "name": "fathom-base-sdk",
   "version": "1.1.0",
-  "description": "Integration layer for Fathom API",
+  "description": "TypeScript SDK, fail-closed x402 transport, AgentKit/LangChain adapters, CLI, and EIP-712 verifier for Fathom Base Oracle",
   "license": "Apache-2.0",
+  "keywords": ["base", "x402", "oracle", "defi", "mcp", "eip712", "agentkit", "langchain", "erc20", "liquidity"],
   "homepage": "https://fathom-api.mioku-fathom.workers.dev",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mioku50/fathom-sdk.git"
+    "url": "git+https://github.com/mioku50/fathom-sdk.git"
   },
   "bugs": {
     "url": "https://github.com/mioku50/fathom-sdk/issues"

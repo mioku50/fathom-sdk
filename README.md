@@ -55,7 +55,11 @@ Exposed tools:
 
 ---
 
-## TypeScript SDK (`@fathom/integrations`)
+## TypeScript SDK (`fathom-base-sdk`)
+
+```bash
+npm install fathom-base-sdk
+```
 
 ### Core Client & Attestation Verification
 
@@ -63,7 +67,7 @@ Exposed tools:
 import {
   createFathomClient,
   verifyPreTradeAttestation,
-} from '@fathom/integrations';
+} from 'fathom-base-sdk';
 
 const client = createFathomClient({
   fetch: paidFetch, // or standard fetch for free-tier calls
@@ -107,7 +111,7 @@ import {
   createFathomX402Fetch,
   createFathomAttestX402Fetch,
   type EvmSigner
-} from '@fathom/integrations';
+} from 'fathom-base-sdk';
 
 const signer: EvmSigner = {
   address: account.address,
@@ -123,12 +127,12 @@ const paidAttestFetch = createFathomAttestX402Fetch({ signer });
 
 ### AgentKit, LangChain & CLI
 
-`@coinbase/agentkit` and `@langchain/core` are **optional `peerDependencies`** exported from dedicated subpaths (`@fathom/integrations/agentkit` and `@fathom/integrations/langchain`). Core `x402` and `EIP-712` verification users do not pull them in.
+`@coinbase/agentkit` and `@langchain/core` are **optional `peerDependencies`** exported from dedicated subpaths (`fathom-base-sdk/agentkit` and `fathom-base-sdk/langchain`). Core `x402` and `EIP-712` verification users do not pull them in.
 
 ```typescript
 // Coinbase AgentKit (requires @coinbase/agentkit peer)
 import { AgentKit } from '@coinbase/agentkit';
-import { fathomActionProvider } from '@fathom/integrations/agentkit';
+import { fathomActionProvider } from 'fathom-base-sdk/agentkit';
 
 const agentKit = await AgentKit.from({
   walletProvider,
@@ -136,7 +140,7 @@ const agentKit = await AgentKit.from({
 });
 
 // LangChain (requires @langchain/core peer)
-import { createFathomAssessTool } from '@fathom/integrations/langchain';
+import { createFathomAssessTool } from 'fathom-base-sdk/langchain';
 const tool = createFathomAssessTool({ client });
 ```
 
