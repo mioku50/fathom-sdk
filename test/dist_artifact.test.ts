@@ -23,7 +23,9 @@ const PUBLIC_SURFACE = [
   'createFathomClient',
   'verifyPreTradeAttestation',
   'createFathomX402Fetch',
+  'createFathomAttestX402Fetch',
   'CANONICAL_FATHOM_PAYMENT_TERMS',
+  'CANONICAL_FATHOM_ATTEST_PAYMENT_TERMS',
   'FathomPaymentPolicyError'
 ];
 

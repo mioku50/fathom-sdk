@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   createFathomX402Fetch,
+  createFathomAttestX402Fetch,
   CANONICAL_FATHOM_PAYMENT_TERMS,
+  CANONICAL_FATHOM_ATTEST_PAYMENT_TERMS,
   EvmSigner
 } from '../src/x402/transport.js';
 import { FathomPaymentPolicyError } from '../src/core/errors.js';
@@ -407,6 +409,80 @@ describe('x402 Transport: Fail-Closed Policy Enforcement', () => {
       expect(CANONICAL_FATHOM_PAYMENT_TERMS.payTo).toBe(
         '0x8e525BfCe1eF40Aa8075ef64E45421b5855C8909'.toLowerCase()
       );
+    });
+  });
+
+  describe('/v1/attest fail-closed policy', () => {
+    const ATTEST_URL = 'https://fathom-api.mioku-fathom.workers.dev/v1/attest';
+
+    it('ALLOW: signs /v1/attest when amount <= 3000 atomic units and preserves builder-code', async () => {
+      let fetchCount = 0;
+      let paymentSignatureHeader: string | null = null;
+      const mockFetch = vi.fn().mockImplementation((req: Request) => {
+        fetchCount++;
+        if (fetchCount === 1) {
+          return Promise.resolve(
+            new Response(null, {
+              status: 402,
+              headers: {
+                'PAYMENT-REQUIRED': createChallenge({
+                  url: ATTEST_URL,
+                  requirement: { amount: '3000' }
+                })
+              }
+            })
+          );
+        }
+        paymentSignatureHeader = req.headers.get('PAYMENT-SIGNATURE');
+        return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      });
+
+      const paidFetch = createFathomAttestX402Fetch({ signer: mockSigner, fetch: mockFetch });
+      const res = await paidFetch(`${ATTEST_URL}?token=0x940181a94A35A4569E4529A3CDfB74e38FD98631&size_usd=10000`);
+      expect(res.status).toBe(200);
+      expect(signTypedDataCount).toBe(1);
+      expect(CANONICAL_FATHOM_ATTEST_PAYMENT_TERMS.maxAmountAtomic).toBe(3000n);
+      const decoded = JSON.parse(Buffer.from(paymentSignatureHeader!, 'base64').toString('utf8'));
+      expect(decoded.extensions?.['builder-code']?.info?.a).toBe('bc_tzj2linw');
+    });
+
+    it('BLOCK: rejects amount > 3000 atomic units', async () => {
+      const mockFetch = vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 402,
+          headers: {
+            'PAYMENT-REQUIRED': createChallenge({
+              url: ATTEST_URL,
+              requirement: { amount: '3001' }
+            })
+          }
+        })
+      );
+
+      const paidFetch = createFathomAttestX402Fetch({ signer: mockSigner, fetch: mockFetch });
+      await expect(paidFetch(ATTEST_URL)).rejects.toThrow();
+      expect(signTypedDataCount).toBe(0);
+    });
+
+    it('BLOCK: rejects /v1/assess path on attest transport', async () => {
+      const mockFetch = vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 402,
+          headers: {
+            'PAYMENT-REQUIRED': createChallenge({ url: CANONICAL_URL, requirement: { amount: '1000' } })
+          }
+        })
+      );
+
+      const paidFetch = createFathomAttestX402Fetch({ signer: mockSigner, fetch: mockFetch });
+      await expect(paidFetch(CANONICAL_URL)).rejects.toThrow(FathomPaymentPolicyError);
+      expect(signTypedDataCount).toBe(0);
+    });
+
+    it('BLOCK: rejects raising maxAmountAtomic above 3000n', () => {
+      expect(() =>
+        createFathomAttestX402Fetch({ signer: mockSigner, maxAmountAtomic: 3001n })
+      ).toThrow(FathomPaymentPolicyError);
     });
   });
 });

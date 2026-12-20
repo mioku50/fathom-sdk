@@ -4,19 +4,25 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { privateKeyToAccount } from 'viem/accounts';
 import { createFathomClient } from '../src/core/client.js';
-import { createFathomX402Fetch, EvmSigner } from '../src/x402/transport.js';
+import {
+  createFathomAttestX402Fetch,
+  createFathomX402Fetch,
+  EvmSigner
+} from '../src/x402/transport.js';
 
 function printHelp(): void {
   console.log(`
 fathom-assess - Assess whether a Base ERC-20 token position can be exited
 
 USAGE:
-  fathom-assess --token <address> [--size-usd <amount>] [--chain <chain>]
+  fathom-assess --token <address> [--size-usd <amount>] [--chain <chain>] [--attest] [--seller <address>]
 
 OPTIONS:
   --token <0x...>     Base ERC-20 token address (required)
   --size-usd <num>    Position size in USD (optional, default: 10000, range: 1..10000000)
   --chain <chain>     Target chain (optional, default: base)
+  --attest            Call /v1/attest ($0.003 USDC): live eth_simulateV1 crash-test + EIP-712 attestation
+  --seller <0x...>    Optional seller address for B20 transfer-policy simulation (with --attest)
   --help, -h          Show this help message
 
 AUTHENTICATION:
@@ -51,6 +57,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   let token: string | undefined;
   let sizeUsd: number | undefined;
   let chain: string | undefined;
+  let seller: string | undefined;
+  let attest = false;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -66,6 +74,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
       chain = args[++i];
     } else if (arg.startsWith('--chain=')) {
       chain = arg.slice('--chain='.length);
+    } else if (arg === '--seller' && i + 1 < args.length) {
+      seller = args[++i];
+    } else if (arg.startsWith('--seller=')) {
+      seller = arg.slice('--seller='.length);
+    } else if (arg === '--attest') {
+      attest = true;
     }
   }
 
@@ -98,15 +112,19 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     process.exit(1);
   }
 
-  const paidFetch = createFathomX402Fetch({ signer });
+  const paidFetch = attest
+    ? createFathomAttestX402Fetch({ signer })
+    : createFathomX402Fetch({ signer });
   const client = createFathomClient({ fetch: paidFetch });
 
   try {
-    const assessment = await client.assess({
+    const input = {
       token,
       ...(sizeUsd !== undefined ? { sizeUsd } : {}),
-      ...(chain ? { chain: chain as any } : {})
-    });
+      ...(chain ? { chain: chain as any } : {}),
+      ...(seller ? { seller } : {})
+    };
+    const assessment = attest ? await client.attest(input) : await client.assess(input);
     console.log(JSON.stringify(assessment, null, 2));
   } catch (err: any) {
     console.error(`Assessment failed: ${err?.message || err}`);

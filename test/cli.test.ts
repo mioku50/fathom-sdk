@@ -82,4 +82,46 @@ describe('CLI: bin/fathom-assess.ts', () => {
     });
     expect(consoleLogMock).toHaveBeenCalledWith(expect.stringContaining('tradeable'));
   });
+
+  it('executes /v1/attest with --attest and --seller using createFathomAttestX402Fetch', async () => {
+    process.env.FATHOM_PRIVATE_KEY = DUMMY_PRIVATE_KEY;
+    const seller = '0x1111111111111111111111111111111111111111';
+
+    const mockAttest = vi.fn().mockResolvedValue({
+      token: VALID_TOKEN,
+      verdict: 'tradeable',
+      reason: 'Crash-test passed',
+      size_usd: 10000
+    });
+    vi.spyOn(clientModule, 'createFathomClient').mockReturnValue({
+      assess: vi.fn(),
+      attest: mockAttest
+    });
+    const attestFetchSpy = vi
+      .spyOn(transportModule, 'createFathomAttestX402Fetch')
+      .mockReturnValue(vi.fn() as any);
+    const assessFetchSpy = vi.spyOn(transportModule, 'createFathomX402Fetch');
+
+    await main([
+      '--token',
+      VALID_TOKEN,
+      '--size-usd',
+      '10000',
+      '--chain',
+      'base',
+      '--attest',
+      '--seller',
+      seller
+    ]);
+
+    expect(attestFetchSpy).toHaveBeenCalledTimes(1);
+    expect(assessFetchSpy).not.toHaveBeenCalled();
+    expect(mockAttest).toHaveBeenCalledWith({
+      token: VALID_TOKEN,
+      sizeUsd: 10000,
+      chain: 'base',
+      seller
+    });
+    expect(consoleLogMock).toHaveBeenCalledWith(expect.stringContaining('Crash-test passed'));
+  });
 });

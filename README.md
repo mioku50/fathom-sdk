@@ -40,6 +40,12 @@ Connect Claude Desktop, Cursor, Antigravity, or any MCP client directly to the l
 }
 ```
 
+Or add directly in Claude Code:
+
+```bash
+claude mcp add --transport http fathom https://fathom-api.mioku-fathom.workers.dev/mcp
+```
+
 Exposed tools:
 
 - **`assess_token`** — Full exit-liquidity & price-trust verdict (supports optional `simulate`, `seller`, and `attest`)
@@ -97,14 +103,22 @@ Payment execution uses `@x402/core`, `@x402/evm`, and `@x402/fetch`, validating 
 6. **Host & Path:** `https://fathom-api.mioku-fathom.workers.dev/v1/assess`
 
 ```typescript
-import { createFathomX402Fetch, type EvmSigner } from '@fathom/integrations';
+import {
+  createFathomX402Fetch,
+  createFathomAttestX402Fetch,
+  type EvmSigner
+} from '@fathom/integrations';
 
 const signer: EvmSigner = {
   address: account.address,
   signTypedData: (params) => account.signTypedData(params),
 };
 
+// /v1/assess (ceiling: 1000 atomic units = 0.001 USDC)
 const paidFetch = createFathomX402Fetch({ signer });
+
+// /v1/attest (ceiling: 3000 atomic units = 0.003 USDC, eth_simulateV1 + EIP-712)
+const paidAttestFetch = createFathomAttestX402Fetch({ signer });
 ```
 
 ### AgentKit, LangChain & CLI
@@ -130,7 +144,11 @@ CLI (`fathom-assess`) reads `FATHOM_PRIVATE_KEY` or `PRIVATE_KEY` from the envir
 
 ```bash
 export FATHOM_PRIVATE_KEY="0x..."
+# Standard exit-liquidity assessment ($0.001 USDC above free tier)
 npx fathom-assess --token 0x940181a94A35A4569E4529A3CDfB74e38FD98631 --size-usd 10000
+
+# Live eth_simulateV1 crash-test + signed EIP-712 attestation ($0.003 USDC)
+npx fathom-assess --attest --token 0x940181a94A35A4569E4529A3CDfB74e38FD98631 --size-usd 10000
 ```
 
 ---

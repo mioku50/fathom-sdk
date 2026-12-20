@@ -57,10 +57,26 @@ export const CANONICAL_FATHOM_PAYMENT_TERMS: Readonly<FathomPaymentTerms> = Obje
 });
 
 /**
+ * Exact live payment terms for Fathom crash-test + EIP-712 attestation (/v1/attest on Base mainnet).
+ * Enforces the same six fail-closed dimensions with a 3000 atomic unit (0.003 USDC) ceiling.
+ */
+export const CANONICAL_FATHOM_ATTEST_PAYMENT_TERMS: Readonly<FathomPaymentTerms> = Object.freeze({
+  scheme: 'exact',
+  network: 'eip155:8453',
+  asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'.toLowerCase(),
+  payTo: '0x8e525BfCe1eF40Aa8075ef64E45421b5855C8909'.toLowerCase(),
+  maxAmountAtomic: 3000n,
+  host: 'fathom-api.mioku-fathom.workers.dev',
+  allowedHosts: ALLOWED_FATHOM_HOSTS,
+  path: '/v1/attest'
+});
+
+/**
  * The only adjustment a caller may make to the payment policy.
  *
- * `maxAmountAtomic` can lower the per-call spend ceiling below the canonical 1000
- * atomic units (0.001 USDC). It can never raise it, and nothing else is settable.
+ * `maxAmountAtomic` can lower the per-call spend ceiling below the canonical
+ * ceiling (1000 atomic units for `/v1/assess`, 3000 for `/v1/attest`). It can
+ * never raise it, and nothing else is settable.
  */
 export interface FathomPaymentPolicyOptions {
   maxAmountAtomic?: bigint;
@@ -71,8 +87,11 @@ export interface CreateFathomX402FetchOptions extends FathomPaymentPolicyOptions
   fetch?: typeof globalThis.fetch;
 }
 
-function resolvePolicy(options?: FathomPaymentPolicyOptions): FathomPaymentTerms {
-  const terms: FathomPaymentTerms = { ...CANONICAL_FATHOM_PAYMENT_TERMS };
+function resolvePolicy(
+  options?: FathomPaymentPolicyOptions,
+  baseTerms: Readonly<FathomPaymentTerms> = CANONICAL_FATHOM_PAYMENT_TERMS
+): FathomPaymentTerms {
+  const terms: FathomPaymentTerms = { ...baseTerms };
   const requested = options?.maxAmountAtomic;
   if (requested !== undefined) {
     if (typeof requested !== 'bigint' || requested < 0n) {
@@ -80,10 +99,10 @@ function resolvePolicy(options?: FathomPaymentPolicyOptions): FathomPaymentTerms
         'maxAmountAtomic must be a non-negative bigint'
       );
     }
-    if (requested > CANONICAL_FATHOM_PAYMENT_TERMS.maxAmountAtomic) {
+    if (requested > baseTerms.maxAmountAtomic) {
       throw new FathomPaymentPolicyError(
         `maxAmountAtomic may only lower the canonical ceiling of ` +
-          `${CANONICAL_FATHOM_PAYMENT_TERMS.maxAmountAtomic} atomic units; got ${requested}`
+          `${baseTerms.maxAmountAtomic} atomic units; got ${requested}`
       );
     }
     terms.maxAmountAtomic = requested;
@@ -148,15 +167,7 @@ export function assertFathomRequestTarget(
   }
 }
 
-/**
- * Creates an official x402Client configured with Fathom's fail-closed policy.
- */
-export function createFathomX402Client(
-  signer: EvmSigner,
-  options?: FathomPaymentPolicyOptions
-): x402Client {
-  const terms = resolvePolicy(options);
-
+function buildX402Client(signer: EvmSigner, terms: FathomPaymentTerms): x402Client {
   const client = new x402Client().register(
     terms.network as any,
     new ExactEvmScheme(signer as any)
@@ -206,14 +217,11 @@ export function createFathomX402Client(
   return client;
 }
 
-/**
- * Returns a payment-enabled fetch function that transparently handles x402 challenges
- * for the Fathom API while strictly enforcing the fail-closed policy.
- */
-export function createFathomX402Fetch(
-  options: CreateFathomX402FetchOptions
+function buildX402Fetch(
+  options: CreateFathomX402FetchOptions,
+  baseTerms: Readonly<FathomPaymentTerms>
 ): typeof globalThis.fetch {
-  const terms = resolvePolicy(options);
+  const terms = resolvePolicy(options, baseTerms);
   const baseFetch = options.fetch ?? globalThis.fetch;
 
   // Guard the transport at its only chokepoint: every request the SDK makes goes
@@ -228,7 +236,7 @@ export function createFathomX402Fetch(
     return baseFetch(input, init);
   };
 
-  const client = createFathomX402Client(options.signer, options);
+  const client = buildX402Client(options.signer, terms);
   const paidFetch = wrapFetchWithPayment(guardedFetch, client);
 
   // Also reject at the entry point, so a caller sees the policy error before any
@@ -237,4 +245,44 @@ export function createFathomX402Fetch(
     assertFathomRequestTarget(input, terms);
     return paidFetch(input, init);
   };
+}
+
+/**
+ * Creates an official x402Client configured with Fathom's fail-closed `/v1/assess` policy.
+ */
+export function createFathomX402Client(
+  signer: EvmSigner,
+  options?: FathomPaymentPolicyOptions
+): x402Client {
+  return buildX402Client(signer, resolvePolicy(options, CANONICAL_FATHOM_PAYMENT_TERMS));
+}
+
+/**
+ * Creates an official x402Client configured with Fathom's fail-closed `/v1/attest` policy.
+ */
+export function createFathomAttestX402Client(
+  signer: EvmSigner,
+  options?: FathomPaymentPolicyOptions
+): x402Client {
+  return buildX402Client(signer, resolvePolicy(options, CANONICAL_FATHOM_ATTEST_PAYMENT_TERMS));
+}
+
+/**
+ * Returns a payment-enabled fetch function that transparently handles x402 challenges
+ * for `/v1/assess` (ceiling 0.001 USDC) while strictly enforcing the fail-closed policy.
+ */
+export function createFathomX402Fetch(
+  options: CreateFathomX402FetchOptions
+): typeof globalThis.fetch {
+  return buildX402Fetch(options, CANONICAL_FATHOM_PAYMENT_TERMS);
+}
+
+/**
+ * Returns a payment-enabled fetch function that transparently handles x402 challenges
+ * for `/v1/attest` (ceiling 0.003 USDC) while strictly enforcing the fail-closed policy.
+ */
+export function createFathomAttestX402Fetch(
+  options: CreateFathomX402FetchOptions
+): typeof globalThis.fetch {
+  return buildX402Fetch(options, CANONICAL_FATHOM_ATTEST_PAYMENT_TERMS);
 }
